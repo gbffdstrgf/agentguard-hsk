@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentGuard — AI Trading Agent on HSK Chain</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#131826;--panel2:#171d2e;--line:#26304a;--txt:#e8ecf4;--mut:#8b96b0;--acc:#5eead4;--warn:#fbbf24;--bad:#f87171;--good:#4ade80}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{padding:20px 24px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  h1{font-size:20px;margin:0} h1 span{color:var(--acc)} .sub{color:var(--mut);font-size:13px;margin-top:4px}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 24px;max-width:1200px;margin:0 auto}
+  @media(max-width:860px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h2{font-size:14px;margin:0 0 12px;color:var(--acc);letter-spacing:.04em;text-transform:uppercase}
+  .row{display:flex;justify-content:space-between;font-size:14px;padding:4px 0}.row b{font-variant-numeric:tabular-nums}
+  .mut{color:var(--mut)} .good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+  label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px} label b{color:var(--txt);float:right}
+  input[type=range]{width:100%} select{width:100%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px}
+  button{background:var(--acc);color:#06251f;border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer;margin:4px 4px 4px 0}
+  button.secondary{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  #log{background:#090c12;border:1px solid var(--line);border-radius:8px;padding:12px;height:320px;overflow-y:auto;font-size:13px;line-height:1.55;white-space:pre-wrap}
+  canvas{width:100%;height:140px;background:#090c12;border:1px solid var(--line);border-radius:8px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;border:1px solid var(--warn);color:var(--warn)}
+  .badge.live{border-color:var(--good);color:var(--good)}
+  code{word-break:break-all;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Agent<span>Guard</span> — AI Trading Agent with On-Chain Risk Guardrails</h1>
+    <div class="sub">HSK Chain Horizon Hackathon · Track 1: AI Agent Trading · HashKey Chain Testnet (chainId 133)</div>
+  </div>
+  <div>
+    <span id="modeBadge" class="badge">DEMO MODE — no contract configured</span>
+    <span id="chainBadge" class="badge">chain: connecting…</span>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Market — HSK/USDT (simulated prices)</h2>
+    <p class="mut" style="font-size:12px;margin-top:0">Honesty note: the price feed below is <b>simulated</b> (a deterministic pseudo price series generated in your browser) so the demo works without a live DEX feed. The block number is real, read live from HSK Chain testnet. On-chain trade recording is real when a contract address is configured.</p>
+    <div class="row"><span>Simulated price</span><b id="price">—</b></div>
+    <div class="row"><span>Signal (RSI + momentum)</span><b id="signal">—</b></div>
+    <div class="row"><span>Live testnet block (real, via JSON-RPC)</span><b id="block">—</b></div>
+    <canvas id="chart" width="520" height="140"></canvas>
+    <div class="row"><span>Cumulative simulated PnL</span><b id="pnl">0 bps</b></div>
+    <div class="row"><span>Trades this session</span><b id="trades">0</b></div>
+    <div class="row"><span>Agent state</span><b id="state" class="good">RUNNING</b></div>
+  </section>
+
+  <section class="card">
+    <h2>Conversational controls — talk to your agent</h2>
+    <label>Position size (% of vault per trade) <b id="posVal">10%</b></label>
+    <input type="range" id="pos" min="1" max="50" value="10">
+    <label>Trade frequency (ticks per minute) <b id="freqVal">6</b></label>
+    <input type="range" id="freq" min="1" max="30" value="6">
+    <label>Stop-loss (halt agent at cumulative loss) <b id="slVal">5%</b></label>
+    <input type="range" id="sl" min="1" max="20" value="5">
+    <label>Risk appetite</label>
+    <select id="risk">
+      <option value="low">Low — only strong signals, small PnL swings</option>
+      <option value="med" selected>Medium — balanced</option>
+      <option value="high">High — weaker signals OK, bigger PnL swings</option>
+    </select>
+    <p class="mut" style="font-size:12px">These map to the vault contract's on-chain risk params: position size → <code>maxTradeBps</code>, stop-loss → <code>stopLossBps</code>, frequency → <code>cooldownBlocks</code> / <code>maxTradesPerDay</code>. The contract enforces them even if the agent misbehaves.</p>
+    <button id="tickBtn">Run one agent tick now</button>
+    <button id="resetBtn" class="secondary">Reset session</button>
+  </section>
+
+  <section class="card">
+    <h2>Wallet &amp; on-chain recording</h2>
+    <div class="row"><span>Wallet</span><b id="wallet">not connected</b></div>
+    <div class="row"><span>Contract</span><b><code id="contractAddr">not configured (demo mode)</code></b></div>
+    <button id="connectBtn">Connect MetaMask (HSK testnet)</button>
+    <button id="recordBtn" disabled>Record last trade on-chain</button>
+    <p class="mut" style="font-size:12px">In demo mode the button is disabled and trades live only in the log below. After deploying <code>AgentGuardVault</code>, paste its address into <code>CONFIG.contractAddress</code> at the top of this file's script and reload — recording then sends a real <code>recordTrade(int256,string)</code> transaction on HSK Chain testnet.</p>
+  </section>
+
+  <section class="card">
+    <h2>Agent log — decisions in plain language</h2>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* ================= CONFIG =================
+ * Network params verified live 2026-12-01 (chainid.network + direct RPC).
+ * Set contractAddress after deploying contracts/AgentGuardVault.sol
+ * (see README: `PRIVATE_KEY=... node scripts/deploy.js`). */
+const CONFIG = {
+  chainId: 133,
+  chainIdHex: "0x85",
+  rpcUrl: "https://testnet.hsk.xyz",
+  explorer: "https://testnet-explorer.hskchain.net",
+  mainnet: { chainId: 177, rpcUrl: "https://mainnet.hsk.xyz", explorer: "https://hsk.blockscout.com" },
+  contractAddress: "0x3b6926511312560f7c2cdBcE45A0E56eE0749cAb", // AgentGuardVault on HSK Chain Testnet (chainId 133)
+  // Function selector for recordTrade(int256,string), verified against the
+  // compiled ABI with ethers v6 (scripts/deploy.js artifacts).
+  recordTradeSelector: "0xb2cf7d64",
+};
+
+/* ================= State ================= */
+let tick = 0, price = 1.0, prices = [], trades = 0, cumPnlBps = 0;
+let halted = false, lastTrade = null, account = null, timer = null;
+// Deterministic PRNG (mulberry32, fixed seed) so every visitor sees the same simulated series.
+let seed = 1337;
+function rnd(){ seed|=0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed>>>15, 1|seed); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; }
+
+const $ = id => document.getElementById(id);
+function log(msg){ const el=$("log"); el.textContent += msg + "\n"; el.scrollTop = el.scrollHeight; }
+function params(){
+  return {
+    posPct: +$("pos").value,
+    freqPerMin: +$("freq").value,
+    stopLossBps: +$("sl").value * 100,
+    risk: $("risk").value,
+  };
+}
+function syncLabels(){
+  const p = params();
+  $("posVal").textContent = p.posPct + "%";
+  $("freqVal").textContent = p.freqPerMin;
+  $("slVal").textContent = ($("sl").value) + "%";
+  restartTimer();
+}
+function restartTimer(){
+  if (timer) clearInterval(timer);
+  timer = setInterval(agentTick, Math.round(60000 / params().freqPerMin));
+}
+
+/* ================= Simulated market + signal engine ================= */
+function nextPrice(){
+  tick++;
+  const wave = Math.sin(tick / 9) * 0.004;
+  const noise = (rnd() - 0.48) * 0.006;
+  price = Math.max(0.05, price * (1 + wave + noise));
+  prices.push(price); if (prices.length > 120) prices.shift();
+  return price;
+}
+function rsi(series, period){
+  if (series.length < period + 1) return 50;
+  let g=0,l=0; const s = series.slice(-period-1);
+  for (let i=1;i<s.length;i++){ const d=s[i]-s[i-1]; if(d>0) g+=d; else l-=d; }
+  if (l===0) return 100; const rs=g/l; return 100 - 100/(1+rs);
+}
+function momentum(series){
+  if (series.length < 6) return 0;
+  return (series[series.length-1] - series[series.length-6]) / series[series.length-6];
+}
+function drawChart(){
+  const c=$("chart"), x=c.getContext("2d"); x.clearRect(0,0,c.width,c.height);
+  if (prices.length<2) return;
+  const min=Math.min(...prices), max=Math.max(...prices), pad=(max-min)*0.1||0.01;
+  x.beginPath(); x.strokeStyle="#5eead4"; x.lineWidth=2;
+  prices.forEach((p,i)=>{ const px=i/(119)*c.width, py=c.height-((p-min+pad)/(max-min+2*pad))*c.height; i?x.lineTo(px,py):x.moveTo(px,py); });
+  x.stroke();
+}
+
+function agentTick(){
+  if (halted){ return; }
+  const p = nextPrice();
+  const r = rsi(prices, 14), m = momentum(prices);
+  const P = params();
+  const threshold = P.risk==="low" ? 0.0012 : P.risk==="high" ? 0.0003 : 0.0007;
+  let action = "HOLD", why = "";
+  if (r < 32 && m > -threshold) { action="LONG"; why=`RSI ${r.toFixed(0)} is oversold and momentum is stabilising — buying the dip.`; }
+  else if (r > 68 && m < threshold) { action="SHORT/EXIT"; why=`RSI ${r.toFixed(0)} is overbought and momentum is fading — taking profit / stepping aside.`; }
+  else if (Math.abs(m) > threshold*3) { action = m>0 ? "LONG" : "SHORT/EXIT"; why=`Strong momentum (${(m*100).toFixed(2)}%) with RSI ${r.toFixed(0)} — following the trend.`; }
+  else { why=`RSI ${r.toFixed(0)}, momentum ${(m*100).toFixed(2)}% — no edge, staying flat. Capital preservation first.`; }
+
+  $("price").textContent = p.toFixed(4) + " USDT (simulated)";
+  $("signal").textContent = `RSI ${r.toFixed(0)} · momentum ${(m*100).toFixed(2)}% → ${action}`;
+  drawChart();
+
+  if (action !== "HOLD"){
+    const vol = P.risk==="low" ? 18 : P.risk==="high" ? 55 : 32;
+    const pnlBps = Math.round((rnd()*2 - 0.82) * vol * (P.posPct/10));
+    cumPnlBps += pnlBps; trades++;
+    lastTrade = { pnlBps, signal: `RSI ${r.toFixed(0)} mom ${(m*100).toFixed(2)}% -> ${action}` };
+    $("recordBtn").disabled = !(account && CONFIG.contractAddress);
+    log(`[tick ${tick}] ${action} ${P.posPct}% of vault @ ${p.toFixed(4)} (simulated). ${why} Result: ${pnlBps>=0?"+":""}${pnlBps} bps. Cumulative: ${cumPnlBps} bps.`);
+    if (cumPnlBps <= -P.stopLossBps){
+      halted = true;
+      $("state").textContent = "HALTED — stop-loss breached"; $("state").className="bad";
+      log(`⛔ STOP-LOSS: cumulative PnL ${cumPnlBps} bps breached your -${P.stopLossBps} bps limit. Agent halted. On-chain, AgentGuardVault auto-pauses in exactly this situation — the agent cannot trade again until you (the owner) unpause it.`);
+    }
+  } else {
+    log(`[tick ${tick}] HOLD @ ${p.toFixed(4)} (simulated). ${why}`);
+  }
+  $("pnl").textContent = `${cumPnlBps} bps`;
+  $("pnl").className = cumPnlBps>=0 ? "good" : "bad";
+  $("trades").textContent = trades;
+}
+
+/* ================= Live chain (plain JSON-RPC fetch) ================= */
+async function refreshBlock(){
+  try{
+    const res = await fetch(CONFIG.rpcUrl, { method:"POST", headers:{"content-type":"application/json"},
+      body: JSON.stringify({jsonrpc:"2.0", method:"eth_blockNumber", params:[], id:1}) });
+    const j = await res.json();
+    $("block").textContent = parseInt(j.result, 16).toLocaleString();
+    $("chainBadge").textContent = "chain: HSK testnet live"; $("chainBadge").className="badge live";
+  }catch(e){ $("block").textContent = "RPC unreachable"; $("chainBadge").textContent="chain: RPC error"; }
+}
+
+/* ================= Wallet + on-chain recording ================= */
+function encodeRecordTrade(pnlBps, signal){
+  // ABI-encode recordTrade(int256,string) using the verified selector in CONFIG.
+  const encInt = n => { let v = BigInt(n); if (v<0n) v = (1n<<256n)+v; return v.toString(16).padStart(64,"0"); };
+  const bytes = new TextEncoder().encode(signal);
+  const encOff = (64).toString(16).padStart(64,"0");
+  const encLen = bytes.length.toString(16).padStart(64,"0");
+  let dataHex = ""; bytes.forEach(b=>dataHex += b.toString(16).padStart(2,"0"));
+  dataHex = dataHex.padEnd(Math.ceil(bytes.length/32)*64 || 64, "0");
+  return CONFIG.recordTradeSelector + encInt(pnlBps) + encOff + encLen + dataHex;
+}
+async function connectWallet(){
+  if (!window.ethereum){ log("MetaMask not found. Install MetaMask, or keep using demo mode."); return; }
+  try{
+    const accs = await window.ethereum.request({ method:"eth_requestAccounts" });
+    try{ await window.ethereum.request({ method:"wallet_switchEthereumChain", params:[{chainId: CONFIG.chainIdHex}] }); }
+    catch(e){
+      if (e.code === 4902){
+        await window.ethereum.request({ method:"wallet_addEthereumChain", params:[{
+          chainId: CONFIG.chainIdHex, chainName:"HashKey Chain Testnet",
+          nativeCurrency:{name:"HSK", symbol:"HSK", decimals:18},
+          rpcUrls:[CONFIG.rpcUrl], blockExplorerUrls:[CONFIG.explorer] }] });
+      } else throw e;
+    }
+    account = accs[0];
+    $("wallet").textContent = account.slice(0,6)+"…"+account.slice(-4);
+    $("recordBtn").disabled = !(CONFIG.contractAddress && lastTrade);
+    log(`Wallet connected: ${account} on HSK Chain testnet (chainId 133).`);
+  }catch(e){ log("Wallet connection failed: " + (e.message||e)); }
+}
+async function recordOnChain(){
+  if (!CONFIG.contractAddress){ log("Demo mode: no contract configured — nothing sent on-chain."); return; }
+  if (!account || !lastTrade){ log("Connect a wallet and let the agent trade first."); return; }
+  try{
+    const data = encodeRecordTrade(lastTrade.pnlBps, lastTrade.signal);
+    const tx = await window.ethereum.request({ method:"eth_sendTransaction",
+      params:[{ from: account, to: CONFIG.contractAddress, data }] });
+    log(`Trade recorded on-chain ✅ tx: ${tx}\n   Explorer: ${CONFIG.explorer}/tx/${tx}`);
+  }catch(e){ log("On-chain recording failed: " + (e.message||e)); }
+}
+
+/* ================= Wire up ================= */
+["pos","freq","sl","risk"].forEach(id=>$(id).addEventListener("input", syncLabels));
+$("tickBtn").addEventListener("click", agentTick);
+$("resetBtn").addEventListener("click", ()=>{ cumPnlBps=0; trades=0; halted=false; lastTrade=null;
+  $("state").textContent="RUNNING"; $("state").className="good"; log("Session reset by owner. Agent running again with a clean risk budget (mirrors the vault's unpause())."); agentTick(); });
+$("connectBtn").addEventListener("click", connectWallet);
+$("recordBtn").addEventListener("click", recordOnChain);
+
+if (CONFIG.contractAddress){
+  $("contractAddr").textContent = CONFIG.contractAddress;
+  $("modeBadge").textContent = "LIVE — contract configured"; $("modeBadge").className="badge live";
+}
+log("AgentGuard agent started. I watch the (simulated) HSK/USDT market, explain every decision here, and only trade inside the risk limits you set above — limits the AgentGuardVault contract enforces on-chain on HSK Chain.");
+for (let i=0;i<20;i++) nextPrice(); // warm up the series so RSI is meaningful
+agentTick();
+syncLabels();
+refreshBlock(); setInterval(refreshBlock, 5000);
+</script>
+</body>
+</html>

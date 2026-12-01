@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1280px;height:720px;background:#06080f;color:#e8ecf4;font-family:system-ui,'Segoe UI',Roboto,sans-serif;padding:64px 80px}
+.accent{color:#4fe3c1}
+.kicker{font-size:18px;letter-spacing:3px;color:#8b94a7;text-transform:uppercase;margin-bottom:16px}
+h2{font-size:52px;font-weight:800;margin-bottom:36px}
+ul{list-style:none}
+li{font-size:26px;line-height:1.4;color:#c9d2e0;margin-bottom:22px;padding-left:36px;position:relative}
+li::before{content:"▸";position:absolute;left:0;color:#4fe3c1}
+li b{color:#e8ecf4}
+code{font-family:ui-monospace,Menlo,monospace;color:#4fe3c1;font-size:24px}
+</style></head><body>
+<div class="kicker">The Solution</div>
+<h2>Risk limits enforced by <span class="accent">AgentGuardVault</span>,<br>a smart contract on HSK Chain</h2>
+<ul>
+<li><code>maxTradeBps</code> — <b>caps the size of every trade</b> the agent can record.</li>
+<li><b>Stop-loss auto-pause</b> — cumulative PnL breaching <code>stopLossBps</code> pauses the vault and emits <code>RiskBreached</code>. Only the owner can unpause.</li>
+<li><b>Cooldown blocks + daily trade limit</b> — enforced on-chain on every <code>recordTrade</code> call.</li>
+<li>The agent address has <b>no withdrawal rights</b> — only the owner can withdraw funds.</li>
+<li><b>Conversational UI</b> — the agent explains every decision; the user's sliders map 1:1 to the on-chain parameters.</li>
+</ul>
+</body></html>

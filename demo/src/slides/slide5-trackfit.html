@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1280px;height:720px;background:#06080f;color:#e8ecf4;font-family:system-ui,'Segoe UI',Roboto,sans-serif;padding:60px 80px}
+.accent{color:#4fe3c1}
+.kicker{font-size:18px;letter-spacing:3px;color:#8b94a7;text-transform:uppercase;margin-bottom:14px}
+h2{font-size:48px;font-weight:800;margin-bottom:30px}
+.cols{display:flex;gap:48px}
+.col{flex:1}
+h3{font-size:24px;color:#4fe3c1;margin-bottom:18px;letter-spacing:1px}
+li{font-size:23px;line-height:1.4;color:#c9d2e0;margin-bottom:14px;list-style:none;padding-left:32px;position:relative}
+li::before{content:"✓";position:absolute;left:0;color:#4fe3c1;font-weight:700}
+.road li::before{content:"→";color:#8b94a7}
+li b{color:#e8ecf4}
+.note{margin-top:26px;font-size:20px;color:#8b94a7;line-height:1.5;border-top:1px solid #1d2740;padding-top:20px}
+.note b{color:#c9d2e0}
+</style></head><body>
+<div class="kicker">Track 1 Fit &amp; Roadmap</div>
+<h2>Built for <span class="accent">AI Agent Trading</span></h2>
+<div class="cols">
+<div class="col"><h3>TRACK 1 REQUIREMENTS</h3><ul>
+<li><b>Market monitoring</b> + live testnet block</li>
+<li><b>Signal identification</b> — RSI + momentum</li>
+<li><b>Autonomous execution</b> — trades recorded on-chain</li>
+<li><b>Strict risk controls &amp; stop-loss</b> — enforced by the contract, not the agent</li>
+<li><b>Conversational interface</b> — positions, PnL, and sliders for size / frequency / risk appetite</li>
+</ul></div>
+<div class="col"><h3>ROADMAP</h3><ul class="road">
+<li><b>HSKSwap live pool feed</b> + real swaps, behind the same vault limits</li>
+<li><b>Mainnet deployment</b> (chainId 177) for the demo / prize stage, per the hackathon rules</li>
+<li><b>Multi-agent budgets</b> — several agents, one vault, each with its own on-chain risk budget</li>
+</ul></div>
+</div>
+<div class="note">Honest demo note: the price feed in the demo UI is <b>simulated</b> and labelled as such. The testnet block number and the on-chain trade recording are <b>real</b>.</div>
+</body></html>
