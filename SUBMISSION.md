@@ -27,7 +27,7 @@ AI trading agents are easy to demo and hard to trust. If risk controls live only
 - HSK Chain Testnet: chainId 133, RPC https://testnet.hsk.xyz, explorer https://testnet-explorer.hskchain.net
 - HSK Chain Mainnet: chainId 177, RPC https://mainnet.hsk.xyz, explorer https://hsk.blockscout.com
 - Contract address: `0x3b6926511312560f7c2cdBcE45A0E56eE0749cAb` (HSK Chain Testnet, verified on-chain 2026-12-01: deposit + recordTrade test passed, cumulative PnL read back as +120 bps)
-- Demo URL: (fill after GitHub Pages)
+- Demo URL: https://gbffdstrgf.github.io/agentguard-hsk/frontend/
 - GitHub: https://github.com/gbffdstrgf/agentguard-hsk
 - Demo video: (fill after recording)
 
