@@ -121,10 +121,22 @@ Only third-party dependencies are the standard libraries `ethers` (v6) and
 `solc` (solc-js), used for deployment/compilation. No contract code,
 templates, or UI assets were copied from other projects.
 
+## Live deployment (HSK Chain Testnet, chainId 133)
+
+- Contract: `0x3b6926511312560f7c2cdBcE45A0E56eE0749cAb`
+- Explorer: https://testnet-explorer.hskchain.net/address/0x3b6926511312560f7c2cdBcE45A0E56eE0749cAb
+- Verified on-chain 2026-12-01: deposit of 0.01 HSK (tx
+  `0xd3f989ad6ea026198fc536e00b2270cd2334ef71e997f515697c8cbceb4d98f1`) and a
+  `recordTrade(+120 bps)` call (tx
+  `0x6e392fd2fec42636e0b4f7d33db6a0533cf20e2222e3092a1678a4ad1fcfe875`);
+  cumulative PnL read back from the contract as **+120 bps**. See
+  `DEPLOYMENT.md` for details. The frontend is pre-configured with this
+  address (LIVE mode).
+
 ## Status / limitations
 
-- Contract compiles cleanly; **not yet deployed** at the time of writing
-  (deployment needs a funded testnet key — see step 3 above).
+- Contract compiles cleanly and is deployed and functionally verified on
+  HSK Chain Testnet (see above).
 - Price feed is simulated (labelled as such in the UI); wiring the agent to
   a live HSKSwap feed is the natural next step.
 - Demo-day requirement note: per the hackathon rules, winning/demo-selected
