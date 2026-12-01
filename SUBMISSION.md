@@ -29,7 +29,7 @@ AI trading agents are easy to demo and hard to trust. If risk controls live only
 - Contract address: `0x3b6926511312560f7c2cdBcE45A0E56eE0749cAb` (HSK Chain Testnet, verified on-chain 2026-12-01: deposit + recordTrade test passed, cumulative PnL read back as +120 bps)
 - Demo URL: https://gbffdstrgf.github.io/agentguard-hsk/frontend/
 - GitHub: https://github.com/gbffdstrgf/agentguard-hsk
-- Demo video: (fill after recording)
+- Demo video: https://github.com/gbffdstrgf/agentguard-hsk/blob/master/demo/agentguard-demo.mp4
 
 ## Why it fits Track 1
 Official track asks for: market monitoring, on-chain data analysis, signal identification, autonomous execution, arbitrage/spread awareness, sustained profitability with strict risk controls and stop-loss rules, and a conversational interface to view positions/PnL and adjust size, frequency, risk appetite and target assets. AgentGuard covers monitoring/signals/execution-recording, makes the risk controls and stop-loss **contract-enforced**, and provides the conversational parameter UI.
